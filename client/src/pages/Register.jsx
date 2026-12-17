@@ -31,7 +31,13 @@ function Register() {
       toast.success('Account created. Welcome to PrimeServices!');
       navigate('/', { replace: true });
     } catch (err) {
-      setError(err.response?.data?.errors?.[0]?.msg || err.response?.data?.message || 'Registration failed');
+      let message = err.response?.data?.errors?.[0]?.msg || err.response?.data?.message;
+      if (!message && err.code === 'ERR_NETWORK') {
+        message = 'Cannot reach the server. Make sure the server is running, then try again.';
+      } else if (!message && (err.response?.status >= 500 || !err.response)) {
+        message = 'The server is not ready. Make sure the server is running and connected to the database, then try again.';
+      }
+      setError(message || 'Registration failed');
       setSubmitting(false);
     }
   };

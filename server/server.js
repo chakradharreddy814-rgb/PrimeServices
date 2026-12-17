@@ -4,6 +4,7 @@ const path = require('path');
 require('dotenv').config();
 
 const helmet = require('helmet');
+const mongoose = require('mongoose');
 const rateLimit = require('express-rate-limit');
 
 const connectDB = require('./config/db');
@@ -34,7 +35,20 @@ const authLimiter = rateLimit({
 app.use('/api/auth', authLimiter);
 
 app.get('/api/health', (req, res) => {
-  res.json({ status: 'ok', message: 'PrimeServices server is running' });
+  res.json({
+    status: 'ok',
+    database: mongoose.connection.readyState === 1 ? 'connected' : 'disconnected',
+    message: 'PrimeServices server is running'
+  });
+});
+
+// When the database is not connected, say so instead of letting every query
+// fail with a generic error. Health checks still answer.
+app.use('/api', (req, res, next) => {
+  if (mongoose.connection.readyState === 1) return next();
+  return res.status(503).json({
+    message: 'The database is not reachable. Add this computer\'s public IP in MongoDB Atlas > Network Access, wait a few seconds, then try again.'
+  });
 });
 
 const authRoutes = require('./routes/authRoutes');

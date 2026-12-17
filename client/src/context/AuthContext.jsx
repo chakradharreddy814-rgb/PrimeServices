@@ -3,8 +3,18 @@ import { AuthContext } from './auth';
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(() => {
-    const stored = localStorage.getItem('user');
-    return stored ? JSON.parse(stored) : null;
+    try {
+      const stored = localStorage.getItem('user');
+      const token = localStorage.getItem('token');
+      const parsed = stored ? JSON.parse(stored) : null;
+      if (!parsed || !parsed.id || !token) return null;
+      return parsed;
+    } catch {
+      // Bad saved data must not crash the app; ask the user to log in again.
+      localStorage.removeItem('user');
+      localStorage.removeItem('token');
+      return null;
+    }
   });
 
   const login = (token, userData) => {

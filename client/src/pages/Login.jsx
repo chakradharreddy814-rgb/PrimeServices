@@ -33,11 +33,13 @@ function Login() {
       toast.success(`Welcome back, ${res.data.user.name}.`);
       navigate(from, { replace: true });
     } catch (err) {
-      const message = err.response?.data?.message
-        || err.response?.data?.errors?.[0]?.msg
-        || (err.code === 'ERR_NETWORK'
-          ? 'Cannot reach the server. Make sure the server is running, then try again.'
-          : 'Login failed. Check your email and password.');
+      let message = err.response?.data?.message || err.response?.data?.errors?.[0]?.msg;
+      if (!message && err.code === 'ERR_NETWORK') {
+        message = 'Cannot reach the server. Make sure the server is running, then try again.';
+      } else if (!message && (err.response?.status >= 500 || !err.response)) {
+        message = 'The server is not ready. Make sure the server is running and connected to the database, then try again.';
+      }
+      message = message || 'Login failed. Check your email and password.';
       setError(message);
       setSubmitting(false);
     }

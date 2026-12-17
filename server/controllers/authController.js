@@ -5,6 +5,16 @@ const { validationResult } = require('express-validator');
 const User = require('../models/User');
 const { sendEmail } = require('../services/notificationService');
 
+const cleanEmail = (value) => String(value || '').trim().toLowerCase();
+
+// Email addresses must match even if an old account was saved with capitals.
+const findUserByEmail = async (email) => {
+  const user = await User.findOne({ email });
+  if (user) return user;
+  const escaped = email.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return User.findOne({ email: new RegExp(`^${escaped}$`, 'i') });
+};
+
 exports.register = async (req, res) => {
   try {
     const errors = validationResult(req);
@@ -12,9 +22,10 @@ exports.register = async (req, res) => {
       return res.status(400).json({ errors: errors.array() });
     }
 
-    const { name, email, password, phone } = req.body;
+    const { name, password, phone } = req.body;
+    const email = cleanEmail(req.body.email);
 
-    const existingUser = await User.findOne({ email });
+    const existingUser = await findUserByEmail(email);
     if (existingUser) {
       return res.status(400).json({ message: 'Email already registered' });
     }
@@ -43,9 +54,10 @@ exports.login = async (req, res) => {
       return res.status(400).json({ errors: errors.array() });
     }
 
-    const { email, password } = req.body;
+    const { password } = req.body;
+    const email = cleanEmail(req.body.email);
 
-    const user = await User.findOne({ email });
+    const user = await findUserByEmail(email);
     if (!user) {
       return res.status(401).json({ message: 'Invalid credentials' });
     }
@@ -75,8 +87,8 @@ exports.forgotPassword = async (req, res) => {
       return res.status(400).json({ errors: errors.array() });
     }
 
-    const { email } = req.body;
-    const user = await User.findOne({ email });
+    const email = cleanEmail(req.body.email);
+    const user = await findUserByEmail(email);
 
     if (user) {
       const token = crypto.randomBytes(32).toString('hex');
