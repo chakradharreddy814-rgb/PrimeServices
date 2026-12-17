@@ -2,8 +2,11 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import api from '../api/axios';
 import AdminTabs from '../components/AdminTabs';
+import useDocumentTitle from '../hooks/useDocumentTitle';
 
 function AdminOverview() {
+    useDocumentTitle('Admin overview');
+
     const [stats, setStats] = useState(null);
     const [error, setError] = useState('');
 
@@ -14,14 +17,34 @@ function AdminOverview() {
     }, []);
 
     if (error) {
-        return <div><AdminTabs /><h1>Overview</h1><p style={{ color: 'red' }}>{error}</p></div>;
+        return (
+            <div>
+                <AdminTabs />
+                <h1>Overview</h1>
+                <p className="alert alert-error" role="alert">{error}</p>
+            </div>
+        );
     }
 
     if (!stats) {
-        return <p className="meta" style={{ textAlign: 'center' }}>Loading...</p>;
+        return (
+            <div>
+                <AdminTabs />
+                <h1>Overview</h1>
+                <div className="stats" aria-busy="true">
+                    {[1, 2, 3, 4].map((n) => (
+                        <div className="stat stat-skeleton" key={n}>
+                            <span className="skeleton skeleton-line short" />
+                            <span className="skeleton skeleton-line" />
+                        </div>
+                    ))}
+                </div>
+                <p className="meta">Crunching the numbers…</p>
+            </div>
+        );
     }
 
-    const { users, providers, requests } = stats;
+    const { users, providers, requests, reports } = stats;
 
     return (
         <div>
@@ -38,6 +61,10 @@ function AdminOverview() {
                 <Link to="/admin-requests" className={`stat ${requests.disputed > 0 ? 'alert' : ''}`}>
                     <span className="stat-number">{requests.disputed}</span>
                     <span className="stat-label">Disputed requests</span>
+                </Link>
+                <Link to="/admin-reports" className={`stat ${reports?.open > 0 ? 'alert' : ''}`}>
+                    <span className="stat-number">{reports?.open ?? 0}</span>
+                    <span className="stat-label">Open reports</span>
                 </Link>
             </div>
 

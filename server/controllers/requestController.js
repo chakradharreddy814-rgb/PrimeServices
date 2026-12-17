@@ -2,6 +2,7 @@ const ServiceRequest = require('../models/ServiceRequest');
 const Provider = require('../models/Provider');
 const User = require('../models/User');
 const { sendEmail } = require('../services/notificationService');
+const { notify, notifyAdmins } = require('../services/notifyService');
 
 exports.createRequest = async (req, res) => {
   try {
@@ -43,6 +44,12 @@ exports.createRequest = async (req, res) => {
         `Preferred time: ${preferredDate || 'any date'} ${preferredTime || ''}\n\n` +
         `Log in to PrimeServices and open your Provider Dashboard to accept or reject this request.`
       );
+
+      notify(providerDoc.user, {
+        type: 'request.created',
+        message: `${customer?.name || 'A customer'} requested your service`,
+        link: '/provider-dashboard'
+      });
     }
 
     res.status(201).json({ request });
@@ -77,6 +84,21 @@ exports.getMyRequestsAsProvider = async (req, res) => {
       .populate('customer', 'name phone')
       .sort('-createdAt');
     res.json({ requests });
+  } catch (err) {
+    res.status(500).json({ message: 'Something went wrong', error: err.message });
+  }
+};
+
+exports.getProviderUnreadCount = async (req, res) => {
+  try {
+    const providerDoc = await Provider.findOne({ user: req.user.id }).select('_id');
+    if (!providerDoc) {
+      return res.json({ count: 0 });
+    }
+
+    // "Unread" = new requests waiting for the provider to accept or reject.
+    const count = await ServiceRequest.countDocuments({ provider: providerDoc._id, status: 'pending' });
+    res.json({ count });
   } catch (err) {
     res.status(500).json({ message: 'Something went wrong', error: err.message });
   }
@@ -119,6 +141,14 @@ exports.updateRequestStatus = async (req, res) => {
           ? `${providerDoc.businessName} marked your request as completed. Please confirm in the app whether the work was actually done.`
           : `${providerDoc.businessName} has ${status} your request.`
       );
+
+      notify(request.customer, {
+        type: `request.${status}`,
+        message: status === 'completed'
+          ? `${providerDoc.businessName} marked your job as completed — please confirm`
+          : `${providerDoc.businessName} ${status} your request`,
+        link: '/my-requests'
+      });
     }
 
     res.json({ request });
@@ -148,6 +178,25 @@ exports.confirmCompletion = async (req, res) => {
     }
     await request.save();
 
+    const providerDoc = await Provider.findById(request.provider).select('user businessName');
+    if (providerDoc) {
+      notify(providerDoc.user, {
+        type: `request.${confirmation}`,
+        message: confirmation === 'confirmed'
+          ? 'A customer confirmed your completed job'
+          : 'A customer disputed your completed job',
+        link: '/provider-dashboard'
+      });
+    }
+
+    if (confirmation === 'disputed') {
+      notifyAdmins({
+        type: 'request.disputed',
+        message: `A customer disputed a job marked complete by ${providerDoc?.businessName || 'a provider'}`,
+        link: '/admin-requests'
+      });
+    }
+
     res.json({ request });
   } catch (err) {
     res.status(500).json({ message: 'Something went wrong', error: err.message });
@@ -171,6 +220,15 @@ exports.cancelRequest = async (req, res) => {
     request.cancelledBy = 'customer';
     request.cancellationReason = cancellationReason;
     await request.save();
+
+    const providerDoc = await Provider.findById(request.provider).select('user');
+    if (providerDoc) {
+      notify(providerDoc.user, {
+        type: 'request.cancelled',
+        message: 'A customer cancelled their service request',
+        link: '/provider-dashboard'
+      });
+    }
 
     res.json({ request });
   } catch (err) {

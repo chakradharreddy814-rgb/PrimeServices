@@ -27,7 +27,8 @@ app.use('/uploads', (req, res, next) => {
 
 const authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  max: 20,
+  max: 100,
+  skipSuccessfulRequests: true,
   message: { message: 'Too many attempts, please try again later' }
 });
 app.use('/api/auth', authLimiter);
@@ -53,6 +54,18 @@ app.use('/api/requests', requestRoutes);
 
 const reviewRoutes = require('./routes/reviewRoutes');
 app.use('/api/reviews', reviewRoutes);
+
+const notificationRoutes = require('./routes/notificationRoutes');
+app.use('/api/notifications', notificationRoutes);
+
+const reportRoutes = require('./routes/reportRoutes');
+app.use('/api/reports', reportRoutes);
+
+const favoriteRoutes = require('./routes/favoriteRoutes');
+app.use('/api/favorites', favoriteRoutes);
+
+const contactRoutes = require('./routes/contactRoutes');
+app.use('/api/contact', contactRoutes);
 
 // In production the server also serves the built React app (client/dist)
 if (process.env.NODE_ENV === 'production') {

@@ -10,6 +10,12 @@
     var(--bg);
 }
 
+:where([data-theme='dark']) .auth-wrapper {
+  background:
+    radial-gradient(circle at top left, #12332e 0%, transparent 40%),
+    var(--bg);
+}
+
 .auth-brand {
   color: var(--text);
   font-size: 2rem;

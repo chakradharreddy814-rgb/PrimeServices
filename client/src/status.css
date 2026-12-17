@@ -88,3 +88,58 @@ a.stat:hover {
 .stat.alert .stat-number {
     color: var(--danger);
 }
+
+/* Dark mode keeps the status pills legible without the pastel glare. */
+:where([data-theme='dark']) .pill-pending {
+    background: rgba(251, 191, 36, 0.18);
+    color: #fcd34d;
+}
+
+:where([data-theme='dark']) .pill-accepted {
+    background: rgba(96, 165, 250, 0.18);
+    color: #93c5fd;
+}
+
+:where([data-theme='dark']) .pill-completed,
+:where([data-theme='dark']) .pill-confirmed,
+:where([data-theme='dark']) .pill-approved {
+    background: rgba(52, 211, 153, 0.18);
+    color: #6ee7b7;
+}
+
+:where([data-theme='dark']) .pill-rejected,
+:where([data-theme='dark']) .pill-disputed,
+:where([data-theme='dark']) .pill-suspended {
+    background: rgba(248, 113, 113, 0.18);
+    color: #fca5a5;
+}
+
+:where([data-theme='dark']) .pill-cancelled,
+:where([data-theme='dark']) .badge-paused {
+    background: rgba(148, 163, 184, 0.18);
+    color: #cbd5e1;
+}
+
+:where([data-theme='dark']) .stat.alert .stat-number {
+    color: #fca5a5;
+}
+
+.pill-open {
+    background: #fef3c7;
+    color: #92400e;
+}
+
+.pill-resolved {
+    background: #ccfbf1;
+    color: #115e59;
+}
+
+:where([data-theme='dark']) .pill-open {
+    background: rgba(251, 191, 36, 0.18);
+    color: #fcd34d;
+}
+
+:where([data-theme='dark']) .pill-resolved {
+    background: rgba(45, 212, 191, 0.18);
+    color: #5eead4;
+}

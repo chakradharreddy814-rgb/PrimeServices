@@ -1,0 +1,8 @@
+node_modules
+.env
+*.local
+client/dist
+server/uploads
+server/private-uploads
+.cloud-attachments
+.freebuff

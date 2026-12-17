@@ -14,7 +14,7 @@ function PhoneNotice() {
     if (!missing) return null;
 
     return (
-        <p style={{ color: 'red' }}>
+        <p className="alert alert-info">
             Add your phone number so the other person can reach you after a request is accepted. <Link to="/account">Add phone number</Link>
         </p>
     );

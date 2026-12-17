@@ -22,6 +22,10 @@ const serviceRequestSchema = new mongoose.Schema({
     default: 'pending'
   },
   disputeReason: { type: String },
+  // Filled in by an admin when they close a dispute.
+  resolutionNote: { type: String, maxlength: 1000 },
+  resolvedAt: { type: Date },
+  resolvedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
   reviewed: { type: Boolean, default: false }
 }, { timestamps: true });
 

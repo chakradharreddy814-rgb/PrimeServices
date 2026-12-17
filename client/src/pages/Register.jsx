@@ -1,13 +1,19 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import api from '../api/axios';
-import { useAuth } from '../context/AuthContext';
+import { useAuth } from '../context/auth';
+import { useToast } from '../context/toast';
+import useDocumentTitle from '../hooks/useDocumentTitle';
 import './Auth.css';
 
 function Register() {
+  useDocumentTitle('Create account');
+
   const [formData, setFormData] = useState({ name: '', email: '', phone: '', password: '' });
   const [error, setError] = useState('');
+  const [submitting, setSubmitting] = useState(false);
   const { login } = useAuth();
+  const toast = useToast();
   const navigate = useNavigate();
 
   const handleChange = (e) => {
@@ -16,13 +22,17 @@ function Register() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (submitting) return;
     setError('');
+    setSubmitting(true);
     try {
       const res = await api.post('/auth/register', formData);
       login(res.data.token, res.data.user);
+      toast.success('Account created. Welcome to PrimeServices!');
       navigate('/', { replace: true });
     } catch (err) {
       setError(err.response?.data?.errors?.[0]?.msg || err.response?.data?.message || 'Registration failed');
+      setSubmitting(false);
     }
   };
 
@@ -33,13 +43,48 @@ function Register() {
 
       <div className="auth-card">
         <h2>Create account</h2>
-        {error && <p style={{ color: 'red' }}>{error}</p>}
+        {error && <p className="alert alert-error" role="alert">{error}</p>}
         <form onSubmit={handleSubmit}>
-          <input name="name" placeholder="Name" value={formData.name} onChange={handleChange} required />
-          <input name="email" type="email" placeholder="Email" value={formData.email} onChange={handleChange} required />
-          <input name="phone" placeholder="Phone (e.g. +919876543210)" value={formData.phone} onChange={handleChange} required />
-          <input name="password" type="password" placeholder="Password" value={formData.password} onChange={handleChange} required />
-          <button type="submit">Register</button>
+          <label className="field">
+            Name
+            <input name="name" autoComplete="name" value={formData.name} onChange={handleChange} required />
+          </label>
+          <label className="field">
+            Email
+            <input
+              name="email"
+              type="email"
+              autoComplete="email"
+              value={formData.email}
+              onChange={handleChange}
+              required
+            />
+          </label>
+          <label className="field">
+            Phone number
+            <input
+              name="phone"
+              placeholder="+919876543210"
+              autoComplete="tel"
+              value={formData.phone}
+              onChange={handleChange}
+              required
+            />
+          </label>
+          <label className="field">
+            Password
+            <input
+              name="password"
+              type="password"
+              autoComplete="new-password"
+              value={formData.password}
+              onChange={handleChange}
+              required
+            />
+          </label>
+          <button type="submit" disabled={submitting}>
+            {submitting ? 'Creating account…' : 'Register'}
+          </button>
         </form>
         <p className="auth-switch">Already have an account? <Link to="/login">Login</Link></p>
       </div>

@@ -1,13 +1,29 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import api from '../api/axios';
 import StatusPill from '../components/StatusPill';
+import RequestTimeline from '../components/RequestTimeline';
 import PhoneNotice from '../components/PhoneNotice';
+import EmptyState from '../components/EmptyState';
+import { ConfirmDialog, Modal } from '../components/Modal';
+import { ListSkeleton } from '../components/Skeletons';
+import { useToast } from '../context/toast';
+import useDocumentTitle from '../hooks/useDocumentTitle';
 
 function MyRequests() {
+  useDocumentTitle('My requests');
+
+  const toast = useToast();
   const [requests, setRequests] = useState([]);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
   const [reviewForms, setReviewForms] = useState({});
+  const [cancelId, setCancelId] = useState(null);
+  const [disputeId, setDisputeId] = useState(null);
+  const [disputeReason, setDisputeReason] = useState('');
+  const [disputeError, setDisputeError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [reviewBusyId, setReviewBusyId] = useState(null);
 
   const loadRequests = () => {
     api.get('/requests/customer')
@@ -20,30 +36,44 @@ function MyRequests() {
     loadRequests();
   }, []);
 
-  const cancelRequest = async (id) => {
-    if (!window.confirm('Cancel this request?')) return;
-    try {
-      await api.put(`/requests/${id}/cancel`, { cancellationReason: 'Changed my mind' });
-      loadRequests();
-    } catch (err) {
-      setError(err.response?.data?.message || 'Cancel failed');
-    }
-  };
-
   const confirmWork = async (id, confirmation, reason = '') => {
     try {
       await api.put(`/requests/${id}/confirm`, { confirmation, disputeReason: reason });
-      setError('');
+      toast.success(confirmation === 'confirmed' ? 'Work confirmed. Thanks!' : 'Dispute sent to the admin.');
       loadRequests();
+      return true;
     } catch (err) {
-      setError(err.response?.data?.message || 'Confirmation failed');
+      toast.error(err.response?.data?.message || 'Confirmation failed');
+      return false;
     }
   };
 
-  const disputeWork = (id) => {
-    const reason = prompt('What went wrong?');
-    if (reason === null) return;
-    confirmWork(id, 'disputed', reason);
+  const cancelRequest = async () => {
+    setBusy(true);
+    try {
+      await api.put(`/requests/${cancelId}/cancel`, { cancellationReason: 'Changed my mind' });
+      toast.success('Request cancelled.');
+      setCancelId(null);
+      loadRequests();
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Cancel failed');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const submitDispute = async () => {
+    if (!disputeReason.trim()) {
+      setDisputeError('Please describe what went wrong before sending.');
+      return;
+    }
+    setBusy(true);
+    const ok = await confirmWork(disputeId, 'disputed', disputeReason.trim());
+    setBusy(false);
+    if (ok) {
+      setDisputeId(null);
+      setDisputeReason('');
+    }
   };
 
   const updateReviewForm = (id, field, value) => {
@@ -56,19 +86,23 @@ function MyRequests() {
   const submitReview = async (id) => {
     const form = reviewForms[id] || {};
     if (!form.rating) {
-      setError('Please select a rating');
+      setError('Please select a rating before submitting your review.');
       return;
     }
+    setError('');
+    setReviewBusyId(id);
     try {
       await api.post('/reviews', {
         requestId: id,
         rating: Number(form.rating),
         comment: form.comment || ''
       });
-      setError('');
+      toast.success('Review posted. Thank you!');
       loadRequests();
     } catch (err) {
-      setError(err.response?.data?.message || 'Review submission failed');
+      toast.error(err.response?.data?.message || 'Review submission failed');
+    } finally {
+      setReviewBusyId(null);
     }
   };
 
@@ -84,95 +118,176 @@ function MyRequests() {
 
   return (
     <div>
-      <h1>My jobs</h1>
+      <h1>My requests</h1>
       <p className="page-lead">Requests you have sent to providers.</p>
       <PhoneNotice />
-      {error && <p style={{ color: 'red' }}>{error}</p>}
-      {loading && <p className="meta">Loading...</p>}
+      {error && <p className="alert alert-error" role="alert">{error}</p>}
+
+      {loading && <ListSkeleton rows={3} />}
+
       {!loading && requests.length === 0 && !error && (
-        <div className="empty-state">You have not booked anyone yet. Browse providers to send a request.</div>
+        <EmptyState
+          icon="✉"
+          title="No requests yet"
+          actions={<Link to="/providers" className="btn-link">Browse providers</Link>}
+        >
+          When you send a request to a provider, it will show up here with its status.
+        </EmptyState>
       )}
 
       <ul>
         {requests.map((r) => (
           <li key={r._id}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', gap: '1rem', flexWrap: 'wrap' }}>
+            <div className="request-head">
               <strong>{r.provider?.businessName}</strong>
-              <span>
-                <StatusPill status={r.status} />{' '}
+              <span className="request-pills">
+                <StatusPill status={r.status} />
                 {r.status === 'completed' && r.customerConfirmation !== 'pending' && (
                   <StatusPill status={r.customerConfirmation} />
                 )}
               </span>
             </div>
-            <p className="meta" style={{ marginBottom: '0.4rem' }}>
+            <RequestTimeline status={r.status} confirmation={r.customerConfirmation} />
+            <p className="meta request-meta">
               {new Date(r.createdAt).toLocaleDateString()} · {r.location}
             </p>
-            <p style={{ margin: '0 0 0.4rem' }}>{r.description}</p>
+            <p className="request-line">{r.description}</p>
             {!['rejected', 'cancelled'].includes(r.status) && (
-              <p className="meta" style={{ margin: '0 0 0.6rem' }}>{phoneLine(r)}</p>
+              <p className="meta request-line">{phoneLine(r)}</p>
             )}
 
             {['pending', 'accepted'].includes(r.status) && (
-              <button className="btn-danger" onClick={() => cancelRequest(r._id)}>Cancel request</button>
+              <div className="request-actions">
+                <button className="btn-danger" onClick={() => setCancelId(r._id)}>Cancel request</button>
+              </div>
             )}
 
             {r.status === 'completed' && (
-              <div>
+              <div className="request-outcome">
                 {r.completionPhotoUrl && (
                   <div>
-                    <p className="meta">Provider's completion photo:</p>
-                    <img
-                      src={`${r.completionPhotoUrl}`}
-                      alt="Completion proof"
-                      style={{ maxWidth: '220px', borderRadius: '10px', border: '1px solid var(--border)' }}
-                    />
+                    <p className="meta">Provider&apos;s completion photo:</p>
+                    <img className="request-proof" src={r.completionPhotoUrl} alt="Completion proof" />
                   </div>
                 )}
 
                 {r.customerConfirmation === 'pending' && (
-                  <div style={{ marginTop: '0.75rem' }}>
-                    <p style={{ margin: '0 0 0.5rem' }}>Did the provider actually complete this work?</p>
-                    <button className="btn-success" onClick={() => confirmWork(r._id, 'confirmed')}>Yes, it's done</button>
-                    <button className="btn-danger" onClick={() => disputeWork(r._id)}>No, dispute this</button>
+                  <div className="request-outcome-actions">
+                    <p className="request-line">Did the provider actually complete this work?</p>
+                    <button className="btn-success" onClick={() => confirmWork(r._id, 'confirmed')}>
+                      Yes, it&apos;s done
+                    </button>
+                    <button className="btn-danger" onClick={() => setDisputeId(r._id)}>No, dispute this</button>
                   </div>
                 )}
 
                 {r.customerConfirmation === 'confirmed' && !r.reviewed && (
-                  <div style={{ marginTop: '0.75rem', display: 'grid', gap: '0.6rem' }}>
-                    <p style={{ margin: 0 }}>Work confirmed. Leave a review:</p>
-                    <select onChange={(e) => updateReviewForm(r._id, 'rating', e.target.value)} defaultValue="">
-                      <option value="" disabled>Rating</option>
-                      <option value="1">1 star</option>
-                      <option value="2">2 stars</option>
-                      <option value="3">3 stars</option>
-                      <option value="4">4 stars</option>
-                      <option value="5">5 stars</option>
-                    </select>
-                    <input
-                      placeholder="Optional comment"
-                      onChange={(e) => updateReviewForm(r._id, 'comment', e.target.value)}
-                    />
-                    <div>
-                      <button onClick={() => submitReview(r._id)}>Submit review</button>
-                    </div>
+                  <div className="review-form">
+                    <p className="request-line">Work confirmed. Leave a review:</p>
+                    <label className="field">
+                      Rating
+                      <select onChange={(e) => updateReviewForm(r._id, 'rating', e.target.value)} defaultValue="">
+                        <option value="" disabled>Choose a rating</option>
+                        <option value="1">1 star</option>
+                        <option value="2">2 stars</option>
+                        <option value="3">3 stars</option>
+                        <option value="4">4 stars</option>
+                        <option value="5">5 stars</option>
+                      </select>
+                    </label>
+                    <label className="field">
+                      Comment <span className="optional">(optional)</span>
+                      <input
+                        placeholder="How did it go?"
+                        onChange={(e) => updateReviewForm(r._id, 'comment', e.target.value)}
+                      />
+                    </label>
+                    <button onClick={() => submitReview(r._id)} disabled={reviewBusyId === r._id}>
+                      {reviewBusyId === r._id ? 'Saving…' : 'Submit review'}
+                    </button>
                   </div>
                 )}
 
                 {r.customerConfirmation === 'confirmed' && r.reviewed && (
-                  <p className="meta" style={{ marginTop: '0.75rem' }}>You confirmed and reviewed this request. Thank you!</p>
+                  <p className="meta">You confirmed and reviewed this request. Thank you!</p>
                 )}
 
                 {r.customerConfirmation === 'disputed' && (
-                  <p className="meta" style={{ marginTop: '0.75rem' }}>
-                    You disputed this: {r.disputeReason || 'no reason given'}
-                  </p>
+                  <div className="dispute-notes">
+                    <p className="meta">
+                      You disputed this: {r.disputeReason || 'no reason given'}
+                    </p>
+                    {r.resolvedAt ? (
+                      <div className="resolution-note">
+                        <span className="pill pill-resolved">Resolved</span>
+                        <p className="request-line">{r.resolutionNote}</p>
+                        <p className="meta">
+                          Resolved by an admin on {new Date(r.resolvedAt).toLocaleDateString()}
+                        </p>
+                      </div>
+                    ) : (
+                      <p className="meta">An admin is reviewing this dispute.</p>
+                    )}
+                  </div>
                 )}
               </div>
             )}
           </li>
         ))}
       </ul>
+
+      <ConfirmDialog
+        open={cancelId !== null}
+        title="Cancel this request?"
+        message="The provider will stop working on it. This cannot be undone."
+        confirmLabel="Cancel request"
+        cancelLabel="Keep request"
+        busy={busy}
+        onCancel={() => setCancelId(null)}
+        onConfirm={cancelRequest}
+      />
+
+      <Modal
+        open={disputeId !== null}
+        title="Report a problem"
+        description="Tell the admin what went wrong. Your provider will see that the job was disputed."
+        onClose={() => {
+          if (!busy) setDisputeId(null);
+        }}
+        footer={
+          <>
+            <button
+              type="button"
+              className="btn-link btn-secondary"
+              onClick={() => setDisputeId(null)}
+              disabled={busy}
+            >
+              Never mind
+            </button>
+            <button type="button" className="btn-danger" onClick={submitDispute} disabled={busy}>
+              {busy ? 'Sending…' : 'Submit dispute'}
+            </button>
+          </>
+        }
+      >
+        <label className="field">
+          What went wrong? <span className="optional">(required)</span>
+          <textarea
+            data-autofocus
+            value={disputeReason}
+            onChange={(e) => {
+              setDisputeReason(e.target.value);
+              if (disputeError) setDisputeError('');
+            }}
+            placeholder="e.g. The tap still leaks after the visit"
+            aria-invalid={Boolean(disputeError)}
+            aria-describedby={disputeError ? 'dispute-error' : undefined}
+          />
+        </label>
+        {disputeError && (
+          <p className="field-error" id="dispute-error" role="alert">{disputeError}</p>
+        )}
+      </Modal>
     </div>
   );
 }

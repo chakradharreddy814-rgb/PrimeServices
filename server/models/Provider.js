@@ -16,6 +16,8 @@ const providerSchema = new mongoose.Schema({
   availability: { type: String },
   acceptingRequests: { type: Boolean, default: true },
   photoUrl: { type: String },
+  // Past-work photos shown on the public profile (max 6, enforced by the controller).
+  gallery: [{ url: { type: String, required: true } }],
   verificationDocUrl: { type: String },
   status: { type: String, enum: ['pending', 'approved', 'rejected', 'suspended'], default: 'pending' },
   rejectionNote: { type: String },
