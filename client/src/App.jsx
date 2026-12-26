@@ -4,6 +4,7 @@ import Navbar from './components/Navbar';
 import Footer from './components/Footer';
 import LogoIntro from './components/LogoIntro';
 import HoverFX from './components/HoverFX';
+import CircleCursor from './components/CircleCursor';
 import ProtectedRoute from './components/ProtectedRoute';
 import Home from './pages/Home';
 import Register from './pages/Register';
@@ -47,6 +48,7 @@ function App() {
     <div className="app-shell">
       <LogoIntro />
       <HoverFX />
+      <CircleCursor />
       <a className="skip-link" href="#main-content">Skip to content</a>
       {!isAuthPage && <Navbar />}
       <main id="main-content" tabIndex={-1} className={isAuthPage || isHome ? undefined : 'page'}>

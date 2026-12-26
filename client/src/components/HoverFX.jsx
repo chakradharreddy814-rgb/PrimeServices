@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 
-// Elements that tilt a little toward the pointer and show a soft spotlight.
-const TARGETS = [
+// Boxes that tilt a little toward the pointer.
+const TILT_TARGETS = [
   '.provider-card',
   '.category-card',
   '.step',
@@ -9,7 +9,11 @@ const TARGETS = [
   '.stat',
   '.home-cta',
   '.detail-head'
-].join(',');
+];
+// Boxes that only need the pointer position for their own glow effect.
+const SPOT_TARGETS = ['.hero-search', '.filters', '.auth-card', '.chip'];
+const TILT_SELECTOR = TILT_TARGETS.join(',');
+const TARGETS = [...TILT_TARGETS, ...SPOT_TARGETS].join(',');
 const MAX_TILT = 5;
 const VARS = ['--mx', '--my', '--rx', '--ry'];
 
@@ -40,8 +44,13 @@ function HoverFX() {
       const py = Math.min(1, Math.max(0, (y - rect.top) / rect.height));
       element.style.setProperty('--mx', `${(px * 100).toFixed(1)}%`);
       element.style.setProperty('--my', `${(py * 100).toFixed(1)}%`);
-      element.style.setProperty('--ry', `${((px - 0.5) * MAX_TILT * 2).toFixed(2)}deg`);
-      element.style.setProperty('--rx', `${((0.5 - py) * MAX_TILT * 2).toFixed(2)}deg`);
+      if (element.matches(TILT_SELECTOR)) {
+        element.style.setProperty('--ry', `${((px - 0.5) * MAX_TILT * 2).toFixed(2)}deg`);
+        element.style.setProperty('--rx', `${((0.5 - py) * MAX_TILT * 2).toFixed(2)}deg`);
+      } else {
+        element.style.removeProperty('--rx');
+        element.style.removeProperty('--ry');
+      }
     };
 
     const onMove = (event) => {

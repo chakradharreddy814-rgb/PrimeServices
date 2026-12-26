@@ -979,3 +979,962 @@ a.chip {
     display: none;
   }
 }
+
+/* ============================================================
+   Circle pointer + one hover effect per kind of element
+   ============================================================ */
+
+/* ---------- Circle pointer ---------- */
+html.has-circle-cursor,
+html.has-circle-cursor * {
+  cursor: none !important;
+}
+
+.circle-cursor {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 1100;
+  display: none;
+  border-radius: 999px;
+  pointer-events: none;
+  opacity: 0;
+  transition:
+    width 0.16s ease-out,
+    height 0.16s ease-out,
+    background-color 0.16s ease-out,
+    border-color 0.16s ease-out,
+    box-shadow 0.16s ease-out,
+    opacity 0.14s ease-out;
+  will-change: transform, width, height;
+}
+
+html.has-circle-cursor .circle-cursor {
+  display: block;
+}
+
+.circle-cursor.is-visible {
+  opacity: 1;
+}
+
+.circle-cursor-ring {
+  width: 26px;
+  height: 26px;
+  border: 1.5px solid color-mix(in srgb, var(--brand) 70%, #ffffff);
+  background: color-mix(in srgb, var(--brand) 5%, transparent);
+  box-shadow: 0 2px 10px rgba(15, 118, 110, 0.16);
+}
+
+.circle-cursor-dot {
+  width: 6px;
+  height: 6px;
+  background: var(--brand);
+  box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.9);
+}
+
+.circle-cursor-ring.is-link {
+  width: 40px;
+  height: 40px;
+  border-color: color-mix(in srgb, var(--brand) 85%, #ffffff);
+  background: color-mix(in srgb, var(--brand) 11%, transparent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand) 10%, transparent);
+}
+
+.circle-cursor-ring.is-card {
+  width: 48px;
+  height: 48px;
+  border-style: dashed;
+  border-color: color-mix(in srgb, var(--brand) 62%, #ffffff);
+  background: color-mix(in srgb, var(--brand) 7%, transparent);
+}
+
+.circle-cursor-ring.is-text {
+  width: 3px;
+  height: 22px;
+  border-color: transparent;
+  background: var(--brand);
+  box-shadow: none;
+}
+
+.circle-cursor-ring.is-down {
+  width: 18px;
+  height: 18px;
+  background: color-mix(in srgb, var(--brand) 24%, transparent);
+}
+
+.circle-cursor-ring.is-text.is-down {
+  width: 3px;
+  height: 18px;
+}
+
+:where([data-theme='dark']) .circle-cursor-ring {
+  border-color: color-mix(in srgb, #5eead4 80%, transparent);
+  background: color-mix(in srgb, #5eead4 10%, transparent);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
+}
+
+:where([data-theme='dark']) .circle-cursor-dot {
+  background: #5eead4;
+  box-shadow: 0 0 0 1.5px rgba(12, 16, 15, 0.85);
+}
+
+:where([data-theme='dark']) .circle-cursor-ring.is-text {
+  background: #5eead4;
+}
+
+/* ---------- Search box (home hero): glow follows the pointer ---------- */
+.hero-search {
+  position: relative;
+  isolation: isolate;
+}
+
+.hero-search::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: radial-gradient(
+    300px circle at var(--mx, 50%) var(--my, 50%),
+    color-mix(in srgb, var(--brand) 20%, transparent),
+    transparent 70%
+  );
+  opacity: 0;
+  transition: opacity 0.3s ease;
+  pointer-events: none;
+}
+
+.hero-search:hover::before,
+.hero-search:focus-within::before {
+  opacity: 1;
+}
+
+.hero-search:hover,
+.hero-search:focus-within {
+  transform: translateY(-3px) scale(1.006);
+  border-color: color-mix(in srgb, var(--brand) 45%, var(--border));
+  box-shadow: 0 18px 40px rgba(15, 118, 110, 0.18);
+}
+
+.hero-search input,
+.hero-search select {
+  transition:
+    transform 0.35s var(--ease-spring),
+    background-color 0.25s ease,
+    border-color 0.25s ease,
+    box-shadow 0.35s var(--ease-spring);
+}
+
+.hero-search:hover input,
+.hero-search:hover select {
+  transform: translateY(-1px);
+  border-color: color-mix(in srgb, var(--brand) 30%, var(--border));
+  background: color-mix(in srgb, var(--brand) 6%, var(--card));
+}
+
+.hero-search input:focus,
+.hero-search select:focus {
+  background: var(--card);
+}
+
+/* ---------- Find-a-provider filters: accent bar grows from the left ---------- */
+.filters {
+  position: relative;
+  isolation: isolate;
+}
+
+.filters::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: radial-gradient(
+    240px circle at var(--mx, 50%) var(--my, 0%),
+    color-mix(in srgb, var(--brand) 16%, transparent),
+    transparent 70%
+  );
+  opacity: 0;
+  transition: opacity 0.3s ease;
+  pointer-events: none;
+}
+
+.filters:hover::before,
+.filters:focus-within::before {
+  opacity: 1;
+}
+
+.filters::after {
+  content: '';
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 0;
+  height: 3px;
+  border-radius: 999px 999px 0 0;
+  background: linear-gradient(90deg, var(--brand), #9fe0cd);
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 0.45s var(--ease-spring);
+  pointer-events: none;
+}
+
+.filters:hover::after,
+.filters:focus-within::after {
+  transform: scaleX(1);
+}
+
+.filters:hover,
+.filters:focus-within {
+  transform: translateY(-3px);
+  border-color: color-mix(in srgb, var(--brand) 42%, var(--border));
+  box-shadow: 0 16px 34px rgba(15, 118, 110, 0.14);
+}
+
+.filters > input,
+.filters > select {
+  transition:
+    transform 0.38s var(--ease-spring),
+    border-color 0.25s ease,
+    background-color 0.25s ease,
+    box-shadow 0.38s var(--ease-spring);
+}
+
+.filters:hover > input,
+.filters:hover > select {
+  transform: translateY(-2px);
+  border-color: color-mix(in srgb, var(--brand) 28%, var(--border));
+}
+
+.filters:focus-within > input,
+.filters:focus-within > select {
+  transform: translateY(-2px);
+}
+
+/* ---------- Provider cards: extra touches on top of tilt + sweep ---------- */
+.rating-star {
+  display: inline-block;
+  transition:
+    transform 0.5s var(--ease-pop),
+    color 0.25s ease;
+}
+
+.provider-card:hover .rating-star {
+  transform: rotate(72deg) scale(1.28);
+}
+
+.provider-card-title h3 a {
+  background-image: linear-gradient(currentColor, currentColor);
+  background-repeat: no-repeat;
+  background-position: 0 100%;
+  background-size: 0% 1.5px;
+  transition:
+    background-size 0.35s var(--ease-spring),
+    color 0.25s ease;
+}
+
+.provider-card:hover .provider-card-title h3 a {
+  background-size: 100% 1.5px;
+  color: var(--brand);
+}
+
+:where([data-theme='dark']) .provider-card:hover .provider-card-title h3 a {
+  color: #5eead4;
+}
+
+/* ---------- Category tiles: light sweep plus the arrow pop ---------- */
+.category-card {
+  overflow: hidden;
+}
+
+.category-card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(
+    115deg,
+    transparent 30%,
+    color-mix(in srgb, var(--brand) 24%, transparent) 48%,
+    transparent 66%
+  );
+  transform: translateX(-130%);
+  transition: transform 0.75s var(--ease-spring);
+  pointer-events: none;
+}
+
+.category-card:hover::after {
+  transform: translateX(130%);
+}
+
+/* ---------- How-it-works steps: underline grows, title tints ---------- */
+.step {
+  overflow: hidden;
+}
+
+.step::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+  background: linear-gradient(90deg, var(--brand), #9fe0cd);
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 0.42s var(--ease-spring);
+  pointer-events: none;
+}
+
+.step:hover::after {
+  transform: scaleX(1);
+}
+
+.step strong {
+  transition: color 0.25s ease;
+}
+
+.step:hover strong {
+  color: var(--brand);
+}
+
+:where([data-theme='dark']) .step:hover strong {
+  color: #5eead4;
+}
+
+/* ---------- Trust boxes: icon lifts and tilts on a spring ---------- */
+.trust-icon {
+  transition:
+    transform 0.45s var(--ease-pop),
+    background-color 0.25s ease,
+    color 0.25s ease,
+    box-shadow 0.3s ease;
+}
+
+.trust-item:hover .trust-icon {
+  transform: translateY(-3px) rotate(14deg) scale(1.18);
+  box-shadow: 0 8px 18px rgba(15, 118, 110, 0.26);
+}
+
+/* ---------- Stats: ring pulse and label tint ---------- */
+.stat {
+  position: relative;
+  overflow: hidden;
+}
+
+.stat::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  border: 1.5px solid color-mix(in srgb, var(--brand) 55%, transparent);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.stat:hover::after {
+  animation: stat-ring 0.65s ease-out;
+}
+
+.stat-label {
+  transition: color 0.25s ease;
+}
+
+.stat:hover .stat-label {
+  color: var(--brand);
+}
+
+:where([data-theme='dark']) .stat:hover .stat-label {
+  color: #5eead4;
+}
+
+@keyframes stat-ring {
+  0% {
+    opacity: 0.85;
+    transform: scale(0.92);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.08);
+  }
+}
+
+/* ---------- Category and status chips: soft glow + press ---------- */
+.chip {
+  position: relative;
+  overflow: hidden;
+}
+
+.chip::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(
+    130px circle at var(--mx, 50%) var(--my, 50%),
+    color-mix(in srgb, var(--brand) 30%, transparent),
+    transparent 70%
+  );
+  opacity: 0;
+  transition: opacity 0.25s ease;
+  pointer-events: none;
+}
+
+.chip:hover::after {
+  opacity: 1;
+}
+
+.chip:hover {
+  transform: translateY(-2px) scale(1.04);
+  border-color: color-mix(in srgb, var(--brand) 42%, var(--border));
+}
+
+.chip:not(.active):hover {
+  background: color-mix(in srgb, var(--brand) 10%, var(--card));
+  color: var(--brand-dark);
+}
+
+.chip:active {
+  transform: scale(0.95);
+}
+
+:where([data-theme='dark']) .chip:not(.active):hover {
+  color: #5eead4;
+}
+
+/* ---------- Main buttons: lift, glow and a light sweep ---------- */
+.btn-link:hover {
+  transform: translateY(-2px) scale(1.02);
+}
+
+:is(.hero-search button, .auth-card button, .page form > button, .modal-foot button:not(.btn-link)) {
+  position: relative;
+  overflow: hidden;
+}
+
+:is(.hero-search button, .auth-card button, .page form > button, .modal-foot button:not(.btn-link))::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    115deg,
+    transparent 32%,
+    rgba(255, 255, 255, 0.42) 48%,
+    transparent 66%
+  );
+  transform: translateX(-130%);
+  transition: transform 0.7s var(--ease-spring);
+  pointer-events: none;
+}
+
+:is(.hero-search button, .auth-card button, .page form > button, .modal-foot button:not(.btn-link)):hover::after {
+  transform: translateX(130%);
+}
+
+.hero-search button:hover {
+  transform: translateY(-2px) scale(1.04);
+  box-shadow: 0 10px 22px rgba(15, 118, 110, 0.3);
+}
+
+.clear-filters {
+  transition:
+    transform 0.3s var(--ease-spring),
+    background-color 0.2s ease,
+    color 0.2s ease,
+    border-color 0.2s ease,
+    box-shadow 0.3s ease;
+}
+
+.clear-filters:hover {
+  transform: translateY(-2px) scale(1.03);
+  border-color: color-mix(in srgb, var(--brand) 40%, var(--border));
+  box-shadow: 0 8px 18px rgba(15, 118, 110, 0.16);
+}
+
+/* ---------- Navbar: underline slide on links ---------- */
+.nav-links > a {
+  position: relative;
+}
+
+.nav-links > a:not(.nav-status)::after {
+  content: '';
+  position: absolute;
+  left: 0.85rem;
+  right: 0.85rem;
+  bottom: 0.26rem;
+  height: 2px;
+  border-radius: 2px;
+  background: currentColor;
+  opacity: 0.65;
+  transform: scaleX(0);
+  transform-origin: center;
+  transition: transform 0.32s var(--ease-spring);
+  pointer-events: none;
+}
+
+.nav-links > a:not(.nav-status):hover::after,
+.nav-links > a.active:not(.nav-status)::after {
+  transform: scaleX(1);
+}
+
+.navbar .brand span {
+  display: inline-block;
+  transition:
+    color 0.25s ease,
+    transform 0.32s var(--ease-spring);
+}
+
+.navbar .brand:hover span {
+  transform: translateY(-1px);
+}
+
+/* Notification bell swings, avatar pops, theme switch turns */
+.bell-btn:hover {
+  transform: scale(1.06);
+}
+
+.bell-btn:hover .bell-icon {
+  animation: bell-swing 0.6s ease-in-out;
+}
+
+@keyframes bell-swing {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  20% {
+    transform: rotate(16deg);
+  }
+  40% {
+    transform: rotate(-14deg);
+  }
+  60% {
+    transform: rotate(10deg);
+  }
+  80% {
+    transform: rotate(-6deg);
+  }
+}
+
+.avatar-btn {
+  transition:
+    background-color 0.25s ease,
+    color 0.25s ease,
+    transform 0.35s var(--ease-pop),
+    box-shadow 0.3s ease;
+}
+
+.avatar-btn:hover {
+  transform: scale(1.08) rotate(-4deg);
+}
+
+.nav-toggle:hover {
+  transform: scale(1.06);
+}
+
+.theme-icon {
+  transition: transform 0.5s var(--ease-spring);
+}
+
+.theme-toggle:hover .theme-icon {
+  transform: rotate(45deg) scale(1.1);
+}
+
+.nav-dropdown a,
+.nav-dropdown button {
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease,
+    transform 0.28s var(--ease-spring);
+}
+
+.nav-dropdown a:hover,
+.nav-dropdown button:not(.notif-item):not(.notif-all):hover {
+  transform: translateX(4px);
+}
+
+/* ---------- Form fields: gentle lift and glow on hover / focus ---------- */
+input,
+select,
+textarea {
+  transition:
+    border-color 0.25s ease,
+    box-shadow 0.3s var(--ease-spring),
+    background-color 0.25s ease,
+    transform 0.3s var(--ease-spring);
+}
+
+input:hover:not(:focus),
+select:hover:not(:focus),
+textarea:hover:not(:focus) {
+  border-color: color-mix(in srgb, var(--brand) 40%, var(--border));
+  background: color-mix(in srgb, var(--brand) 4%, var(--card));
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+  transform: translateY(-1px);
+  box-shadow:
+    0 0 0 3px color-mix(in srgb, var(--brand) 22%, transparent),
+    0 10px 22px color-mix(in srgb, var(--brand) 10%, transparent);
+}
+
+/* ---------- Auth pages ---------- */
+.auth-brand img {
+  transition:
+    transform 0.45s var(--ease-spring),
+    box-shadow 0.4s ease;
+}
+
+.auth-brand img:hover {
+  transform: translateY(-4px) rotate(-1.2deg) scale(1.02);
+  box-shadow:
+    0 22px 46px rgba(15, 118, 110, 0.2),
+    0 0 0 1px rgba(15, 118, 110, 0.15);
+}
+
+.auth-switch a {
+  font-weight: 600;
+  text-decoration: none;
+  background-image: linear-gradient(currentColor, currentColor);
+  background-repeat: no-repeat;
+  background-position: 0 100%;
+  background-size: 0% 1.5px;
+  transition:
+    background-size 0.3s var(--ease-spring),
+    color 0.2s ease;
+}
+
+.auth-switch a:hover {
+  background-size: 100% 1.5px;
+  color: var(--brand-dark);
+}
+
+:where([data-theme='dark']) .auth-switch a:hover {
+  color: #5eead4;
+}
+
+/* ---------- Past-work gallery: photo zooms and the tile lifts ---------- */
+.gallery-shot {
+  transition:
+    transform 0.38s var(--ease-spring),
+    box-shadow 0.38s var(--ease-spring),
+    border-color 0.3s ease;
+}
+
+.gallery-shot:hover {
+  transform: translateY(-4px) scale(1.015);
+  border-color: color-mix(in srgb, var(--brand) 55%, var(--border));
+  box-shadow: 0 16px 34px rgba(15, 118, 110, 0.18);
+}
+
+.gallery-shot img {
+  transition:
+    transform 0.55s var(--ease-spring),
+    filter 0.4s ease;
+}
+
+.gallery-shot:hover img {
+  transform: scale(1.09) rotate(0.6deg);
+}
+
+/* ---------- Reviews: accent edge, stars pop ---------- */
+.review-list > .review-item:hover {
+  box-shadow:
+    inset 3px 0 0 var(--brand),
+    0 16px 32px rgba(15, 118, 110, 0.1);
+  border-color: color-mix(in srgb, var(--brand) 35%, var(--border));
+}
+
+.review-stars {
+  display: inline-block;
+  transition:
+    transform 0.35s var(--ease-pop),
+    letter-spacing 0.35s var(--ease-spring),
+    color 0.25s ease;
+}
+
+.review-item:hover .review-stars {
+  transform: scale(1.1);
+  letter-spacing: 0.16em;
+  color: #d97706;
+}
+
+:where([data-theme='dark']) .review-item:hover .review-stars {
+  color: #fbbf24;
+}
+
+/* ---------- Timeline: dots pop ---------- */
+.timeline-dot {
+  transition:
+    transform 0.35s var(--ease-pop),
+    background-color 0.25s ease,
+    color 0.25s ease,
+    box-shadow 0.25s ease;
+}
+
+.timeline-step:hover .timeline-dot {
+  transform: scale(1.18);
+  box-shadow: 0 0 0 3px var(--brand-soft);
+}
+
+/* ---------- Badges and status pills ---------- */
+.badge,
+.pill {
+  transition:
+    transform 0.3s var(--ease-pop),
+    box-shadow 0.3s ease,
+    background-color 0.25s ease,
+    color 0.25s ease;
+}
+
+.badge:hover,
+.pill:hover {
+  transform: translateY(-1.5px) scale(1.05);
+  box-shadow: 0 6px 14px rgba(28, 25, 20, 0.1);
+}
+
+/* ---------- Favorite heart ---------- */
+.favorite-btn:hover {
+  transform: translateY(-2px) scale(1.1);
+  box-shadow: 0 8px 18px rgba(180, 35, 24, 0.18);
+}
+
+.favorite-btn:active {
+  transform: scale(0.92);
+}
+
+/* ---------- Modal close turns ---------- */
+.modal-close {
+  transition:
+    transform 0.35s var(--ease-pop),
+    background-color 0.2s ease,
+    color 0.2s ease;
+}
+
+.modal-close:hover {
+  transform: rotate(90deg) scale(1.08);
+}
+
+/* ---------- Toasts lift a little ---------- */
+.toast {
+  transition:
+    transform 0.3s var(--ease-spring),
+    box-shadow 0.3s ease;
+}
+
+.toast:hover {
+  transform: translateY(-2px);
+}
+
+/* ---------- Footer logo and links ---------- */
+.footer-logo {
+  transition:
+    transform 0.4s var(--ease-spring),
+    box-shadow 0.35s ease;
+}
+
+.footer-logo:hover {
+  transform: translateY(-3px) rotate(-1deg) scale(1.02);
+  box-shadow: 0 14px 30px rgba(15, 118, 110, 0.2);
+}
+
+.footer a:hover {
+  transform: translateX(4px);
+}
+
+/* ---------- Admin table rows ---------- */
+.admin-table td {
+  transition:
+    background-color 0.25s ease,
+    box-shadow 0.3s var(--ease-spring);
+}
+
+.admin-table tbody tr:hover td:first-child {
+  box-shadow: inset 3px 0 0 var(--brand);
+}
+
+.admin-table tbody tr:hover td {
+  background-color: color-mix(in srgb, var(--brand) 5%, transparent);
+}
+
+/* ---------- Dark tuning ---------- */
+:where([data-theme='dark']) .hero-search:hover,
+:where([data-theme='dark']) .hero-search:focus-within,
+:where([data-theme='dark']) .filters:hover,
+:where([data-theme='dark']) .filters:focus-within {
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.5);
+}
+
+:where([data-theme='dark']) .review-list > .review-item:hover {
+  box-shadow:
+    inset 3px 0 0 #5eead4,
+    0 16px 32px rgba(0, 0, 0, 0.5);
+}
+
+:where([data-theme='dark']) .category-card::after {
+  background: linear-gradient(
+    115deg,
+    transparent 30%,
+    rgba(94, 234, 212, 0.14) 48%,
+    transparent 66%
+  );
+}
+
+/* ---------- Touch devices: no sticky hover motion ---------- */
+@media (hover: none) {
+  .hero-search:hover,
+  .hero-search:focus-within,
+  .filters:hover,
+  .filters:focus-within,
+  .gallery-shot:hover,
+  .review-list > .review-item:hover,
+  .chip:hover,
+  .badge:hover,
+  .pill:hover,
+  .toast:hover,
+  .modal-close:hover,
+  .clear-filters:hover,
+  .favorite-btn:hover,
+  .avatar-btn:hover,
+  .nav-toggle:hover,
+  .bell-btn:hover,
+  .nav-dropdown a:hover,
+  .nav-dropdown button:hover,
+  .footer-logo:hover,
+  .footer a:hover,
+  .auth-brand img:hover,
+  .navbar .brand:hover span {
+    transform: none;
+  }
+
+  .theme-toggle:hover .theme-icon {
+    transform: none;
+  }
+
+  .hero-search:hover input,
+  .hero-search:hover select,
+  .filters:hover > input,
+  .filters:hover > select,
+  .filters:focus-within > input,
+  .filters:focus-within > select,
+  input:focus,
+  select:focus,
+  textarea:focus {
+    transform: none;
+  }
+
+  .hero-search::before,
+  .filters::before,
+  .filters::after,
+  .step::after,
+  .category-card::after,
+  .chip::after,
+  .nav-links > a:not(.nav-status)::after {
+    display: none;
+  }
+
+  .provider-card:hover .rating-star,
+  .provider-card:hover .provider-card-title h3 a,
+  .trust-item:hover .trust-icon,
+  .gallery-shot:hover img,
+  .review-item:hover .review-stars,
+  .timeline-step:hover .timeline-dot {
+    transform: none;
+  }
+
+  .bell-btn:hover .bell-icon,
+  .stat:hover::after {
+    animation: none;
+  }
+}
+
+/* ---------- Reduced motion ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .circle-cursor {
+    display: none !important;
+  }
+
+  .hero-search,
+  .filters,
+  .filters > input,
+  .filters > select,
+  .hero-search input,
+  .hero-search select,
+  .gallery-shot,
+  .gallery-shot img,
+  .review-stars,
+  .timeline-dot,
+  .badge,
+  .pill,
+  .favorite-btn,
+  .modal-close,
+  .toast,
+  .footer-logo,
+  .auth-brand img,
+  .auth-switch a,
+  .rating-star,
+  .provider-card-title h3 a,
+  input,
+  select,
+  textarea,
+  .avatar-btn,
+  .theme-icon,
+  .bell-icon,
+  .nav-dropdown a,
+  .nav-dropdown button,
+  .chip {
+    transition: none !important;
+  }
+
+  .hero-search:hover,
+  .hero-search:focus-within,
+  .filters:hover,
+  .filters:focus-within,
+  .filters:hover > input,
+  .filters:hover > select,
+  .hero-search:hover input,
+  .hero-search:hover select,
+  .gallery-shot:hover,
+  .gallery-shot:hover img,
+  .review-item:hover .review-stars,
+  .timeline-step:hover .timeline-dot,
+  .badge:hover,
+  .pill:hover,
+  .toast:hover,
+  .modal-close:hover,
+  .clear-filters:hover,
+  .favorite-btn:hover,
+  .avatar-btn:hover,
+  .nav-toggle:hover,
+  .bell-btn:hover,
+  .nav-dropdown a:hover,
+  .nav-dropdown button:hover,
+  .footer-logo:hover,
+  .footer a:hover,
+  .auth-brand img:hover,
+  .navbar .brand:hover span,
+  .theme-toggle:hover .theme-icon,
+  .provider-card:hover .rating-star,
+  .trust-item:hover .trust-icon {
+    transform: none !important;
+  }
+
+  .hero-search::before,
+  .filters::before,
+  .filters::after,
+  .step::after,
+  .category-card::after,
+  .chip::after,
+  .nav-links > a:not(.nav-status)::after,
+  :is(.hero-search button, .auth-card button, .page form > button, .modal-foot button:not(.btn-link))::after {
+    display: none;
+  }
+
+  .bell-btn:hover .bell-icon,
+  .stat:hover::after {
+    animation: none;
+  }
+}
+

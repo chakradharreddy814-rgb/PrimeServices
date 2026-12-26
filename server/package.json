@@ -5,7 +5,9 @@
   "main": "index.js",
   "scripts": {
     "dev": "nodemon server.js",
-    "start": "node server.js"
+    "start": "node server.js",
+    "seed:categories": "node seed/seedCategories.js",
+    "seed:providers": "node seed/seedProviders.js"
   },
   "keywords": [],
   "author": "",
