@@ -47,7 +47,7 @@ function Login() {
 
   return (
     <div className="auth-wrapper">
-      <h1 className="auth-brand">Prime<span>Services</span></h1>
+      <h1 className="auth-brand"><img src="/primeservices-logo.webp" alt="PrimeServices" /></h1>
       <p className="auth-subtitle">Find trusted local service providers</p>
 
       <div className="auth-card">

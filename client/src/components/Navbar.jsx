@@ -279,6 +279,7 @@ function Navbar() {
     <header className={`navbar-wrap${scrolled ? ' scrolled' : ''}`}>
       <nav className="navbar" ref={navRef}>
         <Link to={homeTo} className="brand" aria-label="PrimeServices home">
+          <img className="brand-mark" src="/primeservices-mark.webp" alt="" aria-hidden="true" />
           Prime<span>Services</span>
         </Link>
 

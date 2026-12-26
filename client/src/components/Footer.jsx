@@ -5,7 +5,7 @@ function Footer() {
     <footer className="footer">
       <div className="footer-inner">
         <div>
-          <strong>PrimeServices</strong>
+          <img className="footer-logo" src="/primeservices-logo.webp" alt="PrimeServices" />
           <p className="footer-tagline">Local help from admin-verified providers. Payments are made directly between you and the provider.</p>
         </div>
         <div className="footer-links">

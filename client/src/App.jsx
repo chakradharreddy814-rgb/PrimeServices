@@ -3,6 +3,7 @@ import { Routes, Route, useLocation } from 'react-router-dom';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
 import LogoIntro from './components/LogoIntro';
+import HoverFX from './components/HoverFX';
 import ProtectedRoute from './components/ProtectedRoute';
 import Home from './pages/Home';
 import Register from './pages/Register';
@@ -45,6 +46,7 @@ function App() {
   return (
     <div className="app-shell">
       <LogoIntro />
+      <HoverFX />
       <a className="skip-link" href="#main-content">Skip to content</a>
       {!isAuthPage && <Navbar />}
       <main id="main-content" tabIndex={-1} className={isAuthPage || isHome ? undefined : 'page'}>
