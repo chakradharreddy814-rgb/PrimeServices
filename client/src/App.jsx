@@ -2,6 +2,7 @@ import { lazy, Suspense } from 'react';
 import { Routes, Route, useLocation } from 'react-router-dom';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
+import LogoIntro from './components/LogoIntro';
 import ProtectedRoute from './components/ProtectedRoute';
 import Home from './pages/Home';
 import Register from './pages/Register';
@@ -21,6 +22,7 @@ import Contact from './pages/Contact';
 
 import './layout.css';
 import './status.css';
+import './motion.css';
 import EditProfile from './pages/EditProfile';
 import Account from './pages/Account';
 import NotFound from './pages/NotFound';
@@ -42,6 +44,7 @@ function App() {
 
   return (
     <div className="app-shell">
+      <LogoIntro />
       <a className="skip-link" href="#main-content">Skip to content</a>
       {!isAuthPage && <Navbar />}
       <main id="main-content" tabIndex={-1} className={isAuthPage || isHome ? undefined : 'page'}>

@@ -1248,13 +1248,13 @@ a.chip {
   background: #17140f;
 }
 
-:where([data-theme='dark']) .hero {
+:root[data-theme='dark'] .hero {
   background:
     radial-gradient(circle at top left, #12332e 0%, transparent 42%),
     linear-gradient(180deg, #1a1712 0%, var(--bg) 100%);
 }
 
-:where([data-theme='dark']) .home-cta {
+:root[data-theme='dark'] .home-cta {
   background: #0c2a26;
 }
 
