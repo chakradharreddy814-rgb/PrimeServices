@@ -1,7 +1,11 @@
 import axios from 'axios';
 
+// Empty in local development (the Vite proxy handles /api).
+// On Vercel it is the Render address, set as VITE_API_URL.
+const API_ROOT = import.meta.env.VITE_API_URL || '';
+
 const api = axios.create({
-  baseURL: '/api'
+  baseURL: `${API_ROOT}/api`
 });
 
 api.interceptors.request.use((config) => {
