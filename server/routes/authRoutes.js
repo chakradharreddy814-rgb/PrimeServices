@@ -1,7 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const { body } = require('express-validator');
-const { register, login, forgotPassword, resetPassword } = require('../controllers/authController');
+const { register, login, googleLogin, forgotPassword, resetPassword } = require('../controllers/authController');
 const { getAccount, updateAccount } = require('../controllers/accountController');
 const { protect } = require('../middleware/auth');
 
@@ -23,6 +23,11 @@ router.post('/login',
     body('password').notEmpty().withMessage('Password is required')
   ],
   login
+);
+
+router.post('/google',
+  [body('credential').notEmpty().withMessage('Google credential is required')],
+  googleLogin
 );
 
 router.post('/forgot-password',

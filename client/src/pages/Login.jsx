@@ -1,9 +1,10 @@
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import api from '../api/axios';
 import { useAuth } from '../context/auth';
 import { useToast } from '../context/toast';
 import useDocumentTitle from '../hooks/useDocumentTitle';
+import GoogleAuthButton from '../components/GoogleAuthButton';
 import './Auth.css';
 
 function Login() {
@@ -19,6 +20,23 @@ function Login() {
   const fromPath = location.state?.from?.pathname;
   const from = fromPath && !['/login', '/register'].includes(fromPath) ? fromPath : null;
 
+  const finishLogin = useCallback((token, user) => {
+    login(token, user);
+    // Send each role to the page it starts on when there is no page to return to.
+    const roleHome = user.role === 'admin' ? '/admin-overview' : user.role === 'provider' ? '/provider-dashboard' : '/';
+    navigate(from || roleHome, { replace: true });
+  }, [login, navigate, from]);
+
+  const errorMessage = (err, fallback) => {
+    let message = err.response?.data?.message || err.response?.data?.errors?.[0]?.msg;
+    if (!message && err.code === 'ERR_NETWORK') {
+      message = 'Cannot reach the server. Make sure the server is running, then try again.';
+    } else if (!message && (err.response?.status >= 500 || !err.response)) {
+      message = 'The server is not ready. Make sure the server is running and connected to the database, then try again.';
+    }
+    return message || fallback;
+  };
+
   const handleChange = (e) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
   };
@@ -31,23 +49,29 @@ function Login() {
     try {
       const res = await api.post('/auth/login', formData);
       const { token, user } = res.data;
-      login(token, user);
       toast.success(`Welcome back, ${user.name}.`);
-      // Send each role to the page it starts on when there is no page to return to.
-      const roleHome = user.role === 'admin' ? '/admin-overview' : user.role === 'provider' ? '/provider-dashboard' : '/';
-      navigate(from || roleHome, { replace: true });
+      finishLogin(token, user);
     } catch (err) {
-      let message = err.response?.data?.message || err.response?.data?.errors?.[0]?.msg;
-      if (!message && err.code === 'ERR_NETWORK') {
-        message = 'Cannot reach the server. Make sure the server is running, then try again.';
-      } else if (!message && (err.response?.status >= 500 || !err.response)) {
-        message = 'The server is not ready. Make sure the server is running and connected to the database, then try again.';
-      }
-      message = message || 'Login failed. Check your email and password.';
-      setError(message);
+      setError(errorMessage(err, 'Login failed. Check your email and password.'));
       setSubmitting(false);
     }
   };
+
+  const handleGoogleCredential = useCallback(async (credential) => {
+    setError('');
+    setSubmitting(true);
+    try {
+      const res = await api.post('/auth/google', { credential });
+      const { token, user } = res.data;
+      toast.success(`Welcome back, ${user.name}.`);
+      finishLogin(token, user);
+    } catch (err) {
+      setError(errorMessage(err, 'Google sign-in failed. Please try again.'));
+      setSubmitting(false);
+    }
+  }, [toast, finishLogin]);
+
+  const handleGoogleError = useCallback((message) => setError(message), []);
 
   return (
     <div className="auth-wrapper">
@@ -82,6 +106,7 @@ function Login() {
           </label>
           <button type="submit" disabled={submitting}>{submitting ? 'Logging in…' : 'Log in'}</button>
         </form>
+        <GoogleAuthButton onCredential={handleGoogleCredential} onError={handleGoogleError} />
         <p className="auth-switch"><Link to="/forgot-password">Forgot password?</Link></p>
         <p className="auth-switch">New here? <Link to="/register">Create an account</Link></p>
         <p className="auth-switch"><Link to="/">Browse providers without logging in</Link></p>

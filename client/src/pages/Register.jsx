@@ -1,9 +1,10 @@
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import api from '../api/axios';
 import { useAuth } from '../context/auth';
 import { useToast } from '../context/toast';
 import useDocumentTitle from '../hooks/useDocumentTitle';
+import GoogleAuthButton from '../components/GoogleAuthButton';
 import './Auth.css';
 
 function Register() {
@@ -15,6 +16,16 @@ function Register() {
   const { login } = useAuth();
   const toast = useToast();
   const navigate = useNavigate();
+
+  const errorMessage = (err, fallback) => {
+    let message = err.response?.data?.errors?.[0]?.msg || err.response?.data?.message;
+    if (!message && err.code === 'ERR_NETWORK') {
+      message = 'Cannot reach the server. Make sure the server is running, then try again.';
+    } else if (!message && (err.response?.status >= 500 || !err.response)) {
+      message = 'The server is not ready. Make sure the server is running and connected to the database, then try again.';
+    }
+    return message || fallback;
+  };
 
   const handleChange = (e) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
@@ -31,16 +42,26 @@ function Register() {
       toast.success('Account created. Welcome to PrimeServices!');
       navigate('/', { replace: true });
     } catch (err) {
-      let message = err.response?.data?.errors?.[0]?.msg || err.response?.data?.message;
-      if (!message && err.code === 'ERR_NETWORK') {
-        message = 'Cannot reach the server. Make sure the server is running, then try again.';
-      } else if (!message && (err.response?.status >= 500 || !err.response)) {
-        message = 'The server is not ready. Make sure the server is running and connected to the database, then try again.';
-      }
-      setError(message || 'Registration failed');
+      setError(errorMessage(err, 'Registration failed'));
       setSubmitting(false);
     }
   };
+
+  const handleGoogleCredential = useCallback(async (credential) => {
+    setError('');
+    setSubmitting(true);
+    try {
+      const res = await api.post('/auth/google', { credential });
+      login(res.data.token, res.data.user);
+      toast.success(`Welcome to PrimeServices, ${res.data.user.name}!`);
+      navigate('/', { replace: true });
+    } catch (err) {
+      setError(errorMessage(err, 'Google sign-in failed. Please try again.'));
+      setSubmitting(false);
+    }
+  }, [login, toast, navigate]);
+
+  const handleGoogleError = useCallback((message) => setError(message), []);
 
   return (
     <div className="auth-wrapper">
@@ -92,6 +113,7 @@ function Register() {
             {submitting ? 'Creating account…' : 'Register'}
           </button>
         </form>
+        <GoogleAuthButton onCredential={handleGoogleCredential} onError={handleGoogleError} />
         <p className="auth-switch">Already have an account? <Link to="/login">Login</Link></p>
       </div>
     </div>

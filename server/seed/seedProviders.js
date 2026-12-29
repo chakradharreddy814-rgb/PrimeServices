@@ -6,8 +6,34 @@ const connectDB = require('../config/db');
 const Category = require('../models/Category');
 const Provider = require('../models/Provider');
 const User = require('../models/User');
+const Review = require('../models/Review');
+const ServiceRequest = require('../models/ServiceRequest');
 
 const CITY = 'Hyderabad';
+
+// Demo customers who write the demo reviews. Their accounts get random
+// passwords that are never shared, like the demo provider accounts.
+const demoCustomers = [
+  'Ravi Kumar', 'Priya Sharma', 'Venkat Rao', 'Anjali Reddy',
+  'Suresh Babu', 'Kavya Nair', 'Mahesh Yadav', 'Divya Patel',
+  'Arjun Verma', 'Lakshmi Devi', 'Naveen Kumar', 'Sneha Iyer'
+];
+
+const reviewComments = [
+  'Came on time and fixed the issue neatly. Very happy with the work.',
+  'Good work at a fair price. I will call them again for the next job.',
+  'Polite and professional. The work was done in one visit.',
+  'Booked in the morning and the job was finished the same day. Recommended.',
+  'Knew what they were doing and explained the problem clearly.'
+];
+
+// Rotating patterns keep ratings between 4.0 and 5.0 without every review being 5.
+const ratingPatterns = [
+  [5, 5], [5, 4], [5, 4, 5], [4, 5], [5, 5, 4], [5, 4, 4]
+];
+
+const DEMO_REQUEST_NOTE = 'Demo completed job for seeded review.';
+const demoCustomerEmail = (n) => `demo.customer.${n + 1}@primeservices.local`;
 
 // Three approved demo providers for every category. Safe to run more than once:
 // each provider is matched on its demo account email and updated in place.
@@ -284,6 +310,24 @@ const run = async () => {
   const seen = new Map();
   let created = 0;
   let updated = 0;
+  const seeded = [];
+
+  // Demo customer accounts, created once and reused on later runs.
+  const customers = [];
+  for (let i = 0; i < demoCustomers.length; i += 1) {
+    const email = demoCustomerEmail(i);
+    let customer = await User.findOne({ email });
+    if (!customer) {
+      const passwordHash = await bcrypt.hash(crypto.randomBytes(24).toString('hex'), 10);
+      customer = await User.create({
+        name: demoCustomers[i],
+        email,
+        passwordHash,
+        role: 'customer'
+      });
+    }
+    customers.push(customer);
+  }
 
   for (const item of providers) {
     const n = seen.get(item.slug) || 0;
@@ -293,6 +337,12 @@ const run = async () => {
 
     const existingUser = await User.findOne({ email });
     let user = existingUser;
+    if (user && user.role !== 'provider') {
+      // Older demo accounts were saved as customers; a provider profile must
+      // belong to a provider role account so the provider screens work.
+      user.role = 'provider';
+      await user.save();
+    }
     if (!user) {
       // Demo accounts get a random password that is never shared, so nobody can
       // log in as them. They only exist because a provider profile needs an owner.
@@ -326,9 +376,72 @@ const run = async () => {
       { upsert: true, returnDocument: 'after' }
     );
     if (existing) updated += 1; else created += 1;
+    seeded.push({ provider: existing || await Provider.findOne({ user: user._id }), item, index: seeded.length });
+  }
+
+  // 2 to 3 demo reviews for each seeded provider. Each review needs a completed
+  // request, so a demo request is found or created first; the review is matched
+  // on that request, which keeps re-runs from adding duplicates.
+  let reviewsCreated = 0;
+  let reviewsUpdated = 0;
+  for (const { provider, item, index } of seeded) {
+    const pattern = ratingPatterns[index % ratingPatterns.length];
+    for (let slot = 0; slot < pattern.length; slot += 1) {
+      const customer = customers[(index * 3 + slot) % customers.length];
+      const comment = reviewComments[(index + slot) % reviewComments.length];
+
+      let request = await ServiceRequest.findOne({
+        customer: customer._id,
+        provider: provider._id,
+        description: DEMO_REQUEST_NOTE
+      });
+      if (!request) {
+        request = await ServiceRequest.create({
+          customer: customer._id,
+          provider: provider._id,
+          category: provider.category,
+          description: DEMO_REQUEST_NOTE,
+          location: `${item.area}, ${CITY}`,
+          status: 'completed',
+          customerConfirmation: 'confirmed',
+          reviewed: true
+        });
+      }
+
+      const existingReview = await Review.findOne({ request: request._id });
+      if (existingReview) {
+        existingReview.rating = pattern[slot];
+        existingReview.comment = comment;
+        await existingReview.save();
+        reviewsUpdated += 1;
+      } else {
+        await Review.create({
+          request: request._id,
+          provider: provider._id,
+          customer: customer._id,
+          rating: pattern[slot],
+          comment
+        });
+        reviewsCreated += 1;
+      }
+      if (!request.reviewed) {
+        request.reviewed = true;
+        await request.save();
+      }
+    }
+
+    // Keep the stored rating totals equal to the real reviews.
+    const totals = await Review.aggregate([
+      { $match: { provider: provider._id } },
+      { $group: { _id: null, sum: { $sum: '$rating' }, count: { $sum: 1 } } }
+    ]);
+    provider.ratingSum = totals[0]?.sum || 0;
+    provider.reviewCount = totals[0]?.count || 0;
+    await provider.save();
   }
 
   console.log(`Providers seeded: ${created} created, ${updated} updated`);
+  console.log(`Reviews seeded: ${reviewsCreated} created, ${reviewsUpdated} updated`);
   process.exit(0);
 };
 

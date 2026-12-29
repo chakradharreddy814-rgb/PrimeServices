@@ -21,7 +21,7 @@ api.interceptors.response.use(
   (error) => {
     const status = error.response?.status;
     const url = error.config?.url || '';
-    const isAuthAttempt = url.includes('/auth/login') || url.includes('/auth/register');
+    const isAuthAttempt = url.includes('/auth/login') || url.includes('/auth/register') || url.includes('/auth/google');
 
     // An expired or invalid token must not leave the app stuck on error
     // messages. Clear the saved session and ask the user to log in again.

@@ -1,6 +1,7 @@
 const crypto = require('crypto');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
+const { OAuth2Client } = require('google-auth-library');
 const { validationResult } = require('express-validator');
 const User = require('../models/User');
 const { sendEmail } = require('../services/notificationService');
@@ -62,6 +63,10 @@ exports.login = async (req, res) => {
       return res.status(401).json({ message: 'Invalid credentials' });
     }
 
+    if (!user.passwordHash) {
+      return res.status(401).json({ message: 'This account uses Google login. Use Continue with Google.' });
+    }
+
     const isMatch = await bcrypt.compare(password, user.passwordHash);
     if (!isMatch) {
       return res.status(401).json({ message: 'Invalid credentials' });
@@ -74,6 +79,62 @@ exports.login = async (req, res) => {
     res.json({
       token,
       user: { id: user._id, name: user.name, email: user.email, role: user.role }
+    });
+  } catch (err) {
+    res.status(500).json({ message: 'Something went wrong', error: err.message });
+  }
+};
+
+exports.googleLogin = async (req, res) => {
+  try {
+    const idToken = req.body.credential;
+    if (!idToken) {
+      return res.status(400).json({ message: 'Google credential is required' });
+    }
+
+    const clientId = process.env.GOOGLE_CLIENT_ID;
+    if (!clientId) {
+      return res.status(500).json({ message: 'Google login is not configured on the server' });
+    }
+
+    const client = new OAuth2Client(clientId);
+    let payload;
+    try {
+      const ticket = await client.verifyIdToken({ idToken, audience: clientId });
+      payload = ticket.getPayload();
+    } catch (err) {
+      return res.status(401).json({ message: 'Google sign-in failed. Please try again.' });
+    }
+
+    if (!payload?.email || !payload.email_verified) {
+      return res.status(401).json({ message: 'Your Google email is not verified' });
+    }
+
+    const email = cleanEmail(payload.email);
+    let user = await findUserByEmail(email);
+
+    if (user) {
+      // Link an existing email account to Google the first time it signs in.
+      if (!user.googleId) user.googleId = payload.sub;
+      if (!user.name && payload.name) user.name = payload.name;
+      if (payload.picture) user.avatar = payload.picture;
+      await user.save();
+    } else {
+      user = await User.create({
+        name: payload.name || email.split('@')[0],
+        email,
+        googleId: payload.sub,
+        avatar: payload.picture
+      });
+    }
+
+    const token = jwt.sign({ id: user._id, role: user.role }, process.env.JWT_SECRET, {
+      expiresIn: '7d'
+    });
+
+    res.json({
+      token,
+      user: { id: user._id, name: user.name, email: user.email, role: user.role, avatar: user.avatar }
     });
   } catch (err) {
     res.status(500).json({ message: 'Something went wrong', error: err.message });
