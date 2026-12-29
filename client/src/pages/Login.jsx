@@ -16,7 +16,8 @@ function Login() {
   const toast = useToast();
   const navigate = useNavigate();
   const location = useLocation();
-  const from = location.state?.from?.pathname || '/';
+  const fromPath = location.state?.from?.pathname;
+  const from = fromPath && !['/login', '/register'].includes(fromPath) ? fromPath : null;
 
   const handleChange = (e) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
@@ -29,9 +30,12 @@ function Login() {
     setSubmitting(true);
     try {
       const res = await api.post('/auth/login', formData);
-      login(res.data.token, res.data.user);
-      toast.success(`Welcome back, ${res.data.user.name}.`);
-      navigate(from, { replace: true });
+      const { token, user } = res.data;
+      login(token, user);
+      toast.success(`Welcome back, ${user.name}.`);
+      // Send each role to the page it starts on when there is no page to return to.
+      const roleHome = user.role === 'admin' ? '/admin-overview' : user.role === 'provider' ? '/provider-dashboard' : '/';
+      navigate(from || roleHome, { replace: true });
     } catch (err) {
       let message = err.response?.data?.message || err.response?.data?.errors?.[0]?.msg;
       if (!message && err.code === 'ERR_NETWORK') {

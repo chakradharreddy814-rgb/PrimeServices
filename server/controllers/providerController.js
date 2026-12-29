@@ -1,6 +1,8 @@
 const mongoose = require('mongoose');
+const jwt = require('jsonwebtoken');
 const Provider = require('../models/Provider');
 const Category = require('../models/Category');
+const User = require('../models/User');
 const fs = require('fs');
 const path = require('path');
 const { sendEmail } = require('../services/notificationService');
@@ -48,6 +50,24 @@ exports.registerProvider = async (req, res) => {
       verificationDocUrl: `private-uploads/${doc.filename}`
     });
 
+    // A customer who becomes a provider now uses the provider side of the app.
+    // Give them a fresh token so the browser session switches role at once.
+    let token;
+    let account;
+    if (req.user.role !== 'provider') {
+      const user = await User.findByIdAndUpdate(
+        req.user.id,
+        { $set: { role: 'provider' } },
+        { returnDocument: 'after' }
+      ).select('-passwordHash -resetPasswordToken -resetPasswordExpires');
+      if (user) {
+        token = jwt.sign({ id: String(user._id), role: 'provider' }, process.env.JWT_SECRET, {
+          expiresIn: '7d'
+        });
+        account = { id: user._id, name: user.name, email: user.email, role: user.role };
+      }
+    }
+
     sendEmail(
       process.env.ADMIN_EMAIL,
       'New Provider Registration',
@@ -60,7 +80,7 @@ exports.registerProvider = async (req, res) => {
       link: '/admin-dashboard'
     });
 
-    res.status(201).json({ provider });
+    res.status(201).json({ provider, ...(token ? { token, user: account } : {}) });
   } catch (err) {
     res.status(500).json({ message: 'Something went wrong', error: err.message });
   }

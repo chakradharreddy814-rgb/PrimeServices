@@ -150,7 +150,7 @@ function Navbar() {
 
     const loadProfile = async () => {
       try {
-        const res = await api.get('/provider/me');
+        const res = await api.get('/providers/me');
         if (alive) setMyProvider(res.data.provider || null);
       } catch {
         // 404 means no provider profile; any other error hides the badge too.

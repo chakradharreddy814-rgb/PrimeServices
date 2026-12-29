@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import api from '../api/axios';
+import { useAuth } from '../context/auth';
 import { useToast } from '../context/toast';
 import useDocumentTitle from '../hooks/useDocumentTitle';
 
@@ -17,6 +18,7 @@ function BecomeProvider() {
   const [submitting, setSubmitting] = useState(false);
   const navigate = useNavigate();
   const toast = useToast();
+  const { login } = useAuth();
 
   useEffect(() => {
     api.get('/categories').then((res) => setCategories(res.data.categories));
@@ -43,9 +45,13 @@ function BecomeProvider() {
 
     setSubmitting(true);
     try {
-      await api.post('/providers', data);
+      const res = await api.post('/providers', data);
+      // The server returns a fresh token when the account switches to provider.
+      if (res.data.token && res.data.user) {
+        login(res.data.token, res.data.user);
+      }
       toast.success('Submitted! An admin will review your profile.');
-      navigate('/providers');
+      navigate('/provider-dashboard');
     } catch (err) {
       const message = err.response?.data?.errors?.[0]?.msg || err.response?.data?.message || 'Registration failed';
       setError(message);
